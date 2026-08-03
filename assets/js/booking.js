@@ -1,6 +1,5 @@
-// Web3Forms access key — replace the placeholder below with your real key from web3forms.com
-// once you've verified your email. This is the ONE line that needs to change.
-const WEB3FORMS_ACCESS_KEY = 'YOUR_ACCESS_KEY_HERE';
+// Web3Forms access key — connected and live as of this build.
+const WEB3FORMS_ACCESS_KEY = 'e31b57bc-d6cb-40dd-bf9b-9cbab211897f';
 
 const bookingForm = document.getElementById('bookingForm');
 const bookingSubmitBtn = document.getElementById('bookingSubmitBtn');

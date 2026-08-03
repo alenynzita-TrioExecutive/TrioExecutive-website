@@ -1,6 +1,5 @@
-// Web3Forms access key — same placeholder pattern as booking.js. Replace with your
-// real key from web3forms.com once you have it (use the SAME key as booking.js).
-const WEB3FORMS_ACCESS_KEY = 'YOUR_ACCESS_KEY_HERE';
+// Web3Forms access key — connected and live as of this build (same key as booking.js).
+const WEB3FORMS_ACCESS_KEY = 'e31b57bc-d6cb-40dd-bf9b-9cbab211897f';
 
 // --- Supabase (not yet connected) -----------------------------------------
 // Once you have a Supabase project URL and public "anon" key (Project Settings
