@@ -20,6 +20,10 @@ const inquireSubmitBtn = document.getElementById('inquireSubmitBtn');
 const inquireBtnLabel = inquireSubmitBtn.querySelector('.btn-label');
 const inquireFormStatus = document.getElementById('inquireFormStatus');
 
+// Prevent selecting a pickup date before today
+const inquireDateInput = document.getElementById('idate');
+inquireDateInput.min = new Date().toISOString().split('T')[0];
+
 inquireForm.addEventListener('submit', async function(e){
   e.preventDefault();
 
