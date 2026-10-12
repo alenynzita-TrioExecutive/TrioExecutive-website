@@ -1,17 +1,25 @@
 // Web3Forms access key — connected and live as of this build (same key as booking.js).
 const WEB3FORMS_ACCESS_KEY = 'e31b57bc-d6cb-40dd-bf9b-9cbab211897f';
 
-// --- Supabase (not yet connected) -----------------------------------------
-// Once you have a Supabase project URL and public "anon" key (Project Settings
-// → API), paste them here and uncomment the block below. Until then, this form
-// still works via Web3Forms email exactly like the Booking form does — nothing
-// is broken by leaving this commented out, it just means inquiries aren't yet
-// written to the database, only emailed.
-//
-// const SUPABASE_URL = 'YOUR_SUPABASE_PROJECT_URL';
-// const SUPABASE_ANON_KEY = 'YOUR_SUPABASE_ANON_KEY';
-// const supabaseClient = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
-// -----------------------------------------------------------------------------
+// --- Supabase (database) ---------------------------------------------------
+// The Publishable key is designed to be public. It can only INSERT new rows
+// (enforced by Row Level Security in the database) and cannot read anything.
+const SUPABASE_URL = 'https://vqdpegdhzpvmncgixwqh.supabase.co';
+const SUPABASE_PUBLISHABLE_KEY = 'sb_publishable_B36fb52wbC9Ypm_9NqBNpg__p0rlNyb';
+
+async function supabaseInsert(table, row){
+  const res = await fetch(SUPABASE_URL + '/rest/v1/' + table, {
+    method: 'POST',
+    headers: {
+      'apikey': SUPABASE_PUBLISHABLE_KEY,
+      'Content-Type': 'application/json',
+      'Prefer': 'return=minimal'
+    },
+    body: JSON.stringify(row)
+  });
+  if(!res.ok){ throw new Error('Database ' + table + ' insert failed (' + res.status + ')'); }
+}
+// ---------------------------------------------------------------------------
 
 const inquireForm = document.getElementById('inquireForm');
 const inquireSent = document.getElementById('inquireSent');
@@ -64,6 +72,7 @@ inquireForm.addEventListener('submit', async function(e){
   inquireBtnLabel.textContent = 'Sending...';
   inquireFormStatus.textContent = 'Sending your inquiry...';
 
+  // Values for the email (friendly placeholders for blanks)
   const inquiryData = {
     first_name: firstName,
     last_name: lastName,
@@ -79,10 +88,31 @@ inquireForm.addEventListener('submit', async function(e){
     details: details || 'None provided'
   };
 
-  // Future: once Supabase is connected (see block above), this is where the
-  // inquiry gets written to the database, e.g.:
-  //   await supabaseClient.from('inquiries').insert([inquiryData]);
+  // 1) Save to the database (best effort — the email below is the safety net).
+  //    Blank optional fields are stored as NULL, not as placeholder text.
+  let dbSaved = false;
+  try{
+    await supabaseInsert('inquiries', {
+      first_name: firstName,
+      last_name: lastName,
+      email: email,
+      phone: phone,
+      company: company || null,
+      service_needed: service,
+      passengers: passengers,
+      pickup_date: date,
+      pickup_time: time,
+      pickup_location: pickup,
+      destination: destination,
+      details: details || null
+    });
+    dbSaved = true;
+  } catch(dbErr){
+    console.warn(dbErr);
+  }
 
+  // 2) Email the owner (backup + notification).
+  let emailSent = false;
   try{
     const response = await fetch('https://api.web3forms.com/submit', {
       method: 'POST',
@@ -91,20 +121,22 @@ inquireForm.addEventListener('submit', async function(e){
         access_key: WEB3FORMS_ACCESS_KEY,
         subject: 'New Inquiry — ' + firstName + ' ' + lastName,
         from_name: 'TRIO Executive Inquiry Form',
+        saved_to_database: dbSaved ? 'Yes' : 'NO — handle from this email',
         ...inquiryData
       })
     });
     const result = await response.json();
+    emailSent = !!result.success;
+  } catch(mailErr){
+    console.warn(mailErr);
+  }
 
-    if(result.success){
-      inquireForm.style.display = 'none';
-      inquireSent.classList.add('show');
-      inquireSent.style.display = 'block';
-      inquireFormStatus.textContent = 'Thank you for your inquiry. Our team will contact you shortly.';
-    } else {
-      throw new Error(result.message || 'Submission failed');
-    }
-  } catch(err){
+  if(dbSaved || emailSent){
+    inquireForm.style.display = 'none';
+    inquireSent.classList.add('show');
+    inquireSent.style.display = 'block';
+    inquireFormStatus.textContent = 'Thank you for your inquiry. Our team will contact you shortly.';
+  } else {
     inquireFormStatus.textContent = 'Something went wrong sending your inquiry.';
     showToast('Something went wrong. Please call us at (571) 268-8726.');
     inquireSubmitBtn.disabled = false;
